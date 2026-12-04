@@ -7,7 +7,15 @@ Versionnage X.Y.Z
   Z : correctif de bug ou modification mineure d'interface
 
 -----------------------------------------------------------------
-0.10.1  (2026-12-04)
+0.10.3  (2026-12-04)
+  - Remaniement interne : interface Backend commune et create_backend()
+    (préparation de GNOME / X11). Aucun changement de comportement sous KDE.
+
+0.10.2
+  - Menu de l'icône : la première entrée (Activé / Désactivé) devient une
+    simple information (sans case à cocher) ; le clic sur l'icône bascule.
+
+0.10.1
   - Ajout de --version ; documentation (Readme.md, Changelog.txt).
   - Menu de l'icône : options à cocher directement (Fast, Prefocus,
     Leader-detect, Détection Jeu Auto), sans texte contextuel ;

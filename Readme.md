@@ -2,7 +2,7 @@
 
 Changement automatique de fenêtre pour jouer **plusieurs comptes Dofus (2 à 8)** sous Linux, sans cliquer ni utiliser de raccourcis : dès que c'est au tour d'un de vos personnages, sa fenêtre passe au premier plan.
 
-> Version actuelle : **0.10.1** (développement en cours, voir `Changelog.txt`).
+> Version actuelle : **0.10.3** (développement en cours, voir `Changelog.txt`).
 > Cible : **KDE Plasma** (Wayland ou X11), testé sur Fedora 45 KDE / Wayland.
 
 ---
@@ -70,7 +70,7 @@ Lancez **DLAS_Tray** (menu d'applications, ou automatiquement à l'ouverture de 
 
 | Entrée | Rôle |
 |---|---|
-| Activé / Désactivé | Démarre ou arrête le service |
+| Activé / Désactivé | Information d'état (non cliquable) ; le clic gauche sur l'icône active/désactive |
 | Détection Jeu Auto | Le service s'arrête de lui-même 60 s après la fermeture du dernier Dofus et l'icône repasse en « désactivé » |
 | Fast | Profil rapide (`--fast`) |
 | Prefocus | Préparation du tour suivant (désactivé = `--no-prefocus`) |

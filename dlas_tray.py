@@ -198,9 +198,10 @@ def menu_items(app) -> list:
                 "visible": Variant("b", True), "toggle-type": Variant("s", "checkmark"),
                 "toggle-state": Variant("i", 1 if checked else 0)}
 
-    label = {"on": "Activé", "off": "Désactivé", "failed": "En échec (cliquer pour relancer)"}[app.state]
+    label = {"on": "Activé", "off": "Désactivé", "failed": "En échec (clic sur l'icône pour relancer)"}[app.state]
     return [
-        (ID_TOGGLE, check(label, app.state == "on")),
+        (ID_TOGGLE, {"label": Variant("s", label), "enabled": Variant("b", False),
+                     "visible": Variant("b", True)}),   # information seule (le clic sur l'icône bascule)
         (2, sep),
         (ID_AUTO, check("Détection Jeu Auto", app.auto)),
         (7, sep),

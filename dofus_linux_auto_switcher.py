@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dofus_linux_auto_switcher, version 0.10.1.
+"""dofus_linux_auto_switcher, version 0.10.3.
 
 Bascule automatiquement sur la bonne fenêtre Dofus :
   - quand le bouton « FIN DE TOUR » d'une fenêtre devient actif (c'est son tour) ;
@@ -31,7 +31,7 @@ Exemples :
 
 from __future__ import annotations
 
-__version__ = "0.10.1"
+__version__ = "0.10.3"
 
 import argparse
 import asyncio
@@ -773,7 +773,34 @@ def _read_all(fd: int) -> bytes:
     return b"".join(chunks)
 
 
-class KWinSession:
+class Backend:
+    """Interface commune des backends (un par environnement de bureau).
+
+    Le reste du programme (analyse d'image, logique de bascule) n'utilise QUE ces méthodes :
+      - query(cfg)    : exécute une action {"action": "list" | "focus_id" | ..., ...} et renvoie
+                        {"ok": bool, "windows": [{"id", "pid", "caption", ...}], ...}
+      - capture(id)   : capture une fenêtre (même masquée) et renvoie un RawFrame.
+    Pour ajouter un bureau : sous-classer Backend, l'enregistrer dans create_backend().
+    """
+    name = "?"
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return None
+
+    async def query(self, cfg: dict, timeout: float = 5.0) -> dict:
+        raise NotImplementedError
+
+    async def capture(self, handle: str) -> RawFrame:
+        raise NotImplementedError
+
+
+class KWinSession(Backend):
+    """Backend KDE Plasma (Wayland et X11) : script KWin via D-Bus + ScreenShot2."""
+    name = "kwin"
+
     def __init__(self):
         self.bus: MessageBus | None = None
         self._fut: asyncio.Future | None = None
@@ -871,14 +898,15 @@ class KWinSession:
                         int(meta["stride"]), int(meta["format"]), data)
 
 
-def detect_backend_or_fail():
+def create_backend() -> Backend:
+    """Choisit le backend selon le bureau (DOFUS_SWITCHER_BACKEND=kwin force KDE)."""
     forced = os.environ.get("DOFUS_SWITCHER_BACKEND", "").lower()
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").upper()
-    if forced == "kwin" or "KDE" in desktop:
-        return
+    if forced == "kwin" or (not forced and "KDE" in desktop):
+        return KWinSession()
     raise SwitcherError(
         "Environnement non pris en charge pour l'instant (KDE Plasma uniquement). "
-        "Les backends X11 / GNOME / wlroots viendront dans une prochaine itération."
+        "Les backends GNOME / X11 viendront dans une prochaine version."
     )
 
 
@@ -1289,8 +1317,7 @@ def cmd_analyze(paths: list) -> int:
 
 
 async def run_session(args, cfg: dict) -> int:
-    detect_backend_or_fail()
-    async with KWinSession() as session:
+    async with create_backend() as session:
         if args.cmd == "watch":
             await watch(session, cfg, args)
             return 0
