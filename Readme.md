@@ -158,3 +158,9 @@ Paquets système usuels : `python3`, `python3-venv` (Debian/Ubuntu : `python3-ve
 - Interface du jeu supposée à l'échelle usuelle ; une interface très modifiée peut nécessiter `--full-search`.
 - Validé de 2 à 4 comptes ; 5 à 8 comptes à confirmer en conditions réelles.
 - Le projet n'est pas affilié à Ankama ; il ne lit que l'image de l'écran et n'interagit pas avec le client du jeu.
+
+---
+
+## Crédits
+
+Ce projet (scripts, installeurs, documentation) a été conçu et généré par **Claude** (Anthropic), en collaboration itérative avec son utilisateur, qui l'a testé et validé sur sa machine (Fedora 45 KDE, Wayland, 2 à 4 comptes) et a orienté chaque évolution.
