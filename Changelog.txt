@@ -1,0 +1,91 @@
+dofus_linux_auto_switcher - Journal des modifications
+=====================================================
+
+Versionnage X.Y.Z
+  X : version majeure (reste à 0 tant que le développement n'est pas terminé)
+  Y : version mineure, ajout de fonctionnalités
+  Z : correctif de bug ou modification mineure d'interface
+
+-----------------------------------------------------------------
+0.10.1  (2026-12-04)
+  - Ajout de --version ; documentation (Readme.md, Changelog.txt).
+  - Menu de l'icône : options à cocher directement (Fast, Prefocus,
+    Leader-detect, Détection Jeu Auto), sans texte contextuel ;
+    Activer/Désactiver sur une seule ligne ; "Quitter".
+
+0.10.0
+  - Renommage en dofus_linux_auto_switcher (scripts, service, config).
+  - Ajout de uninstall.sh (options --dry-run, --yes, --purge,
+    --keep-config), prend en charge les anciennes installations.
+
+0.9.1
+  - Délai d'arrêt automatique ramené de 5 min à 1 min (--auto-exit 60).
+
+0.9.0
+  - Détection de présence du jeu : le service s'arrête seul sans fenêtre
+    Dofus (--auto-exit) ; l'icône repasse à "désactivé".
+
+0.8.1
+  - Icônes aux teintes du jeu ; entrées DLAS_ON/OFF/Config retirées de
+    l'installeur (tout se gère depuis DLAS_Tray) ; "Quitter l'icone"
+    devient "Quitter".
+
+0.8.0
+  - Icône de zone de notification DLAS_Tray (œuf émeraude / ébène /
+    pourpre), démarrage à l'ouverture de session.
+
+0.7.2
+  - Correctif dlas-config : fenêtre de cases à cocher qui ne s'ouvrait pas
+    (kdialog interprétait les étiquettes "--option").
+  - Correctif systemd : ajout de [Install] (systemctl enable).
+
+0.7.1
+  - Correctif : suppression d'un échappement erroné dans les .desktop.
+
+0.7.0
+  - Service systemd utilisateur (sans droits administrateur), options
+    persistantes (--fast par défaut), dlas-config.
+
+0.6.2
+  - Correctif : carte active de la timeline horizontale perdue (détection
+    du liseré beige).
+
+0.6.1
+  - Correctif : timeline sur panneau translucide (reconstruction par
+    curseur/gabarit) ; cartes parasites en fin de timeline.
+
+0.6.0
+  - Timeline horizontale prise en charge ; recherche de zone dans l'image
+    entière (--full-search, limitée à 1 fois / 3 s) pour timeline et bouton.
+
+0.5.1
+  - Correctif : retour sur le chef de groupe trop lent en fin de combat
+    (--end-confirm).
+
+0.5.0
+  - Mode --fast : fenêtre attendue en premier, autres 1 passe sur 3,
+    sortie anticipée, mesures de latence ; confirmation conservée à 2.
+
+0.4.1
+  - Correctif : cartes de timeline fusionnées par leur halo ;
+    "Préparation impossible : carte alliée non reconnue" (apprentissage du
+    roster, affectation globale, ennemis successifs).
+
+0.4.0
+  - Détection du chef de groupe (couronne) et retour sur celui-ci en fin
+    de combat (--no-leader pour désactiver).
+
+0.3.1
+  - Correctif : fenêtre Chrome listée à tort (filtre sur la classe).
+
+0.3.0
+  - Préparation du tour suivant (prefocus) à partir de la timeline
+    (--no-prefocus pour désactiver).
+
+0.2.0
+  - Commande watch : bascule automatique sur la fenêtre dont le bouton
+    "FIN DE TOUR" est actif ; commandes analyze et capture.
+
+0.1.0
+  - Première version : backend KWin (Wayland/X11) via D-Bus, commandes
+    list, focus, next, prev.
