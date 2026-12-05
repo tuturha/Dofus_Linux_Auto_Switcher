@@ -7,6 +7,12 @@ Versionnage X.Y.Z
   Z : correctif de bug ou modification mineure d'interface
 
 -----------------------------------------------------------------
+0.11.0  (2026-12-05)
+  - Raccourcis clavier globaux (KGlobalAccel) gérés par l'icône : fenêtre
+    Dofus suivante / précédente (défaut Ctrl+Alt+Droite / Ctrl+Alt+Gauche),
+    utilisables aussi hors combat, modifiables dans Paramètres système.
+    Nouvelle case "Raccourcis clavier" dans le menu de l'icône.
+
 0.10.3  (2026-12-04)
   - Remaniement interne : interface Backend commune et create_backend()
     (préparation de GNOME / X11). Aucun changement de comportement sous KDE.

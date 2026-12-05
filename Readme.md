@@ -2,7 +2,7 @@
 
 Changement automatique de fenêtre pour jouer **plusieurs comptes Dofus (2 à 8)** sous Linux, sans cliquer ni utiliser de raccourcis : dès que c'est au tour d'un de vos personnages, sa fenêtre passe au premier plan.
 
-> Version actuelle : **0.10.3** (développement en cours, voir `Changelog.txt`).
+> Version actuelle : **0.11.0** (développement en cours, voir `Changelog.txt`).
 > Cible : **KDE Plasma** (Wayland ou X11), testé sur Fedora 45 KDE / Wayland.
 
 ---
@@ -72,10 +72,20 @@ Lancez **DLAS_Tray** (menu d'applications, ou automatiquement à l'ouverture de 
 |---|---|
 | Activé / Désactivé | Information d'état (non cliquable) ; le clic gauche sur l'icône active/désactive |
 | Détection Jeu Auto | Le service s'arrête de lui-même 60 s après la fermeture du dernier Dofus et l'icône repasse en « désactivé » |
+| Raccourcis clavier | Active les raccourcis globaux « fenêtre suivante / précédente » (voir ci-dessous) |
 | Fast | Profil rapide (`--fast`) |
 | Prefocus | Préparation du tour suivant (désactivé = `--no-prefocus`) |
 | Leader-detect | Retour sur le chef de groupe en fin de combat (désactivé = `--no-leader`) |
 | Quitter | Ferme l'icône |
+
+**Raccourcis clavier** (utilisables aussi hors combat, tant que l'icône est lancée) :
+
+| Touches par défaut | Action |
+|---|---|
+| `Ctrl+Alt+→` | Fenêtre Dofus suivante |
+| `Ctrl+Alt+←` | Fenêtre Dofus précédente |
+
+Les touches se changent dans *Paramètres système → Raccourcis*, composant « Dofus Linux Auto Switcher ». Les flèches seules ne sont pas proposées : un raccourci global les rendrait inutilisables dans tout le système. Si l'enregistrement échoue (menu : « Raccourcis clavier (indisponible) »), créez deux raccourcis personnalisés qui lancent `dofus_linux_auto_switcher next` et `dofus_linux_auto_switcher prev`.
 
 Couleurs de l'œuf : **émeraude** = actif, **ébène** = inactif, **pourpre** = erreur. Les choix sont enregistrés dans `~/.config/dofus_linux_auto_switcher/` et le service est relancé automatiquement.
 

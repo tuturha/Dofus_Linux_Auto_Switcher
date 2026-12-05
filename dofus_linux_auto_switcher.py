@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dofus_linux_auto_switcher, version 0.10.3.
+"""dofus_linux_auto_switcher, version 0.11.0.
 
 Bascule automatiquement sur la bonne fenêtre Dofus :
   - quand le bouton « FIN DE TOUR » d'une fenêtre devient actif (c'est son tour) ;
@@ -31,7 +31,7 @@ Exemples :
 
 from __future__ import annotations
 
-__version__ = "0.10.3"
+__version__ = "0.11.0"
 
 import argparse
 import asyncio

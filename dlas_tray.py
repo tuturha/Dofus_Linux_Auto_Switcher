@@ -3,7 +3,8 @@
 
 - icône verte (lecture) : service actif ; grise (pause) : arrêté ; rouge (!) : en échec ;
 - clic gauche : active / désactive le service ;
-- clic droit : menu à cocher (Activé / Désactivé, Détection Jeu Auto, Fast, Prefocus, Leader-detect) et Quitter ;
+- clic droit : menu à cocher (état, Détection Jeu Auto, Raccourcis clavier, Fast, Prefocus, Leader-detect) et Quitter ;
+- raccourcis clavier globaux (KGlobalAccel) : fenêtre Dofus suivante / précédente, utilisables aussi hors combat ;
 - automatisme : le service s'arrête seul sans fenêtre Dofus pendant 1 min (--auto-exit) et l'icône
   le relance quand une fenêtre Dofus apparaît (sauf désactivation manuelle pendant que le jeu tourne).
 
@@ -142,7 +143,30 @@ def save_auto(on: bool) -> None:
         f.write((AUTO_LINE if on else "DLAS_AUTO=") + "\n")
 
 
+SHORTCUTS_FILE = os.path.join(CONF_DIR, "shortcuts.env")
+GA_NAME, GA_PATH, GA_IFACE = "org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel"
+GA_COMPONENT = "dofus_linux_auto_switcher"
+_CTRL_ALT = 0x04000000 | 0x08000000                      # Qt::CTRL | Qt::ALT
+SHORTCUTS = {                                              # action -> (libellé, touches par défaut, commande)
+    "next": ("Fenêtre Dofus suivante", _CTRL_ALT | 0x01000014, "next"),      # Ctrl+Alt+Droite
+    "prev": ("Fenêtre Dofus précédente", _CTRL_ALT | 0x01000012, "prev"),   # Ctrl+Alt+Gauche
+}
+GA_SET_PRESENT, GA_IS_DEFAULT = 2, 8
 OPTIONS_FILE = os.path.join(CONF_DIR, "options.env")
+
+
+def load_shortcuts() -> bool:
+    try:
+        with open(SHORTCUTS_FILE, encoding="utf-8") as f:
+            return "DLAS_SHORTCUTS=0" not in f.read()
+    except OSError:
+        return True              # activés par défaut
+
+
+def save_shortcuts(on: bool) -> None:
+    os.makedirs(CONF_DIR, exist_ok=True)
+    with open(SHORTCUTS_FILE, "w", encoding="utf-8") as f:
+        f.write(f"DLAS_SHORTCUTS={1 if on else 0}\n")
 MENU_FLAGS = ("--fast", "--no-prefocus", "--no-leader")     # gérées par le menu ; le reste est conservé
 
 
@@ -186,7 +210,7 @@ async def set_service(on: bool) -> None:
 # --------------------------------------------------------------------------
 # Menu (com.canonical.dbusmenu)
 # --------------------------------------------------------------------------
-ID_TOGGLE, ID_AUTO, ID_FAST, ID_PREFOCUS, ID_LEADER, ID_QUIT = 3, 5, 10, 11, 12, 8
+ID_TOGGLE, ID_AUTO, ID_FAST, ID_PREFOCUS, ID_LEADER, ID_QUIT, ID_KEYS = 3, 5, 10, 11, 12, 8, 13
 
 
 def menu_items(app) -> list:
@@ -204,6 +228,7 @@ def menu_items(app) -> list:
                      "visible": Variant("b", True)}),   # information seule (le clic sur l'icône bascule)
         (2, sep),
         (ID_AUTO, check("Détection Jeu Auto", app.auto)),
+        (ID_KEYS, check("Raccourcis clavier" + ("" if app.keys_ok else " (indisponible)"), app.keys)),
         (7, sep),
         (ID_FAST, check("Fast", app.fast)),
         (ID_PREFOCUS, check("Prefocus", app.prefocus)),
@@ -373,6 +398,9 @@ class Tray:
         self.quit = asyncio.Event()
         self.auto = load_auto()
         self.fast, self.prefocus, self.leader, self.other_opts = load_options()
+        self.keys = load_shortcuts()   # raccourcis clavier globaux activés
+        self.keys_ok = True            # False si KGlobalAccel a refusé l'enregistrement
+        self._key_busy = False
         self.manual_off = False     # désactivé à la main alors que Dofus est ouvert : ne pas relancer
         self.was_present = False
         self.last_probe = -1e9
@@ -410,8 +438,73 @@ class Tray:
         if self.state == "on":                    # le service relit ses options au redémarrage
             await _run("systemctl", "--user", "restart", UNIT)
 
+    # -- raccourcis clavier globaux (KGlobalAccel) --------------------------------
+    @staticmethod
+    def _action_id(name: str) -> list:
+        return [GA_COMPONENT, name, "Dofus Linux Auto Switcher", SHORTCUTS[name][0]]
+
+    async def _ga(self, member: str, signature: str, body: list):
+        reply = await self.bus.call(Message(destination=GA_NAME, path=GA_PATH, interface=GA_IFACE,
+                                            member=member, signature=signature, body=body))
+        if reply.message_type == MessageType.ERROR:
+            raise RuntimeError(f"{member} : {reply.error_name} {reply.body}")
+        return reply.body
+
+    async def shortcuts_enable(self) -> None:
+        """Déclare « suivante » / « précédente » à KDE. Les touches choisies par l'utilisateur dans
+        Paramètres système → Raccourcis (composant « Dofus Linux Auto Switcher ») sont conservées."""
+        try:
+            for name, (_, keys, _) in SHORTCUTS.items():
+                aid = self._action_id(name)
+                await self._ga("doRegister", "as", [aid])
+                await self._ga("setShortcut", "asaiu", [aid, [keys], GA_IS_DEFAULT])      # touches par défaut
+                await self._ga("setShortcut", "asaiu", [aid, [keys], GA_SET_PRESENT])     # activation (reprend les touches enregistrées)
+            self.keys_ok = True
+        except Exception as exc:
+            self.keys_ok = False
+            print(f"DLAS_Tray : raccourcis clavier indisponibles ({exc})", file=sys.stderr)
+
+    async def shortcuts_disable(self) -> None:
+        for name in SHORTCUTS:
+            try:
+                await self._ga("setInactive", "as", [self._action_id(name)])
+            except Exception:
+                pass
+
+    async def set_keys(self) -> None:
+        self.keys = not self.keys
+        save_shortcuts(self.keys)
+        if self.keys:
+            await self.shortcuts_enable()
+        else:
+            await self.shortcuts_disable()
+        self.revision += 1
+        self._signal(MENU_PATH, MENU_IFACE, "LayoutUpdated", "ui", [self.revision, 0])
+
+    def on_message(self, msg):
+        """Signal « globalShortcutPressed » de KGlobalAccel -> lance « next » / « prev »."""
+        if (msg.message_type == MessageType.SIGNAL and msg.member == "globalShortcutPressed"
+                and msg.interface == "org.kde.kglobalaccel.Component"
+                and msg.body and msg.body[0] == GA_COMPONENT and msg.body[1] in SHORTCUTS):
+            asyncio.ensure_future(self.run_shortcut(msg.body[1]))
+        return None
+
+    async def run_shortcut(self, name: str) -> None:
+        if self._key_busy or not self.keys:           # un appui à la fois (évite l'empilement)
+            return
+        self._key_busy = True
+        try:
+            exe = shutil.which("dofus_linux_auto_switcher") or os.path.expanduser("~/.local/bin/dofus_linux_auto_switcher")
+            await asyncio.wait_for(_run(exe, SHORTCUTS[name][2]), 10)
+        except (asyncio.TimeoutError, OSError):
+            pass
+        finally:
+            self._key_busy = False
+
     async def on_menu(self, item_id: int) -> None:
-        if item_id == ID_TOGGLE:
+        if item_id == ID_KEYS:
+            await self.set_keys()
+        elif item_id == ID_TOGGLE:
             await self.toggle()
         elif item_id == ID_AUTO:
             await self.set_auto()
@@ -480,6 +573,16 @@ class Tray:
         self.state = await service_state()
         self.bus.export(SNI_PATH, StatusNotifierItem(self))
         self.bus.export(MENU_PATH, DbusMenu(self))
+        self.bus.add_message_handler(self.on_message)
+        try:
+            await self.bus.call(Message(
+                destination="org.freedesktop.DBus", path="/org/freedesktop/DBus",
+                interface="org.freedesktop.DBus", member="AddMatch", signature="s",
+                body=["type='signal',interface='org.kde.kglobalaccel.Component',member='globalShortcutPressed'"]))
+        except Exception as exc:
+            print(f"DLAS_Tray : abonnement aux raccourcis impossible ({exc})", file=sys.stderr)
+        if self.keys:
+            await self.shortcuts_enable()
         while not self.quit.is_set():
             try:
                 await self.register()
@@ -491,6 +594,7 @@ class Tray:
                 await asyncio.wait_for(self.quit.wait(), POLL_SECONDS)
             except asyncio.TimeoutError:
                 pass
+        await self.shortcuts_disable()                   # libère les touches à la fermeture de l'icône
         return 0
 
 
